@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mu-komik",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Dashboard-defined variables must survive `wrangler deploy`; runtime secrets
+  // are stored separately by Cloudflare and are not stored in this file.
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Required by the OpenNext revalidation queue to call back into this Worker.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "mu-komik"
+    }
+  ],
+  "r2_buckets": [
+    {
+      // Create this bucket before deploying. Holds ISR/SSG cache entries and
+      // revalidation metadata written through the OpenNext incremental cache.
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "mu-komik-opennext-cache"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler"
+      },
+      {
+        "name": "NEXT_TAG_CACHE_DO_SHARDED",
+        "class_name": "DOShardedTagCache"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"]
+    }
+  ]
+}
