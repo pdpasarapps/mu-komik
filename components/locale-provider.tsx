@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Languages } from "lucide-react";
-import type { Locale } from "@/lib/locale";
+import { LOCALE_COOKIE_NAME, LOCALE_HINT_COOKIE_NAME, isLocale, type Locale } from "@/lib/locale";
 
 const translations: Record<string, string> = {
   "Jelajah": "Discover",
@@ -1031,17 +1031,40 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-export function LocaleProvider({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
-  const [locale, setLocaleState] = useState(initialLocale);
+function readCookieValue(name: string) {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) return decodeURIComponent(trimmed.slice(prefix.length));
+  }
+  return null;
+}
+
+function subscribeToCookies() {
+  return () => {};
+}
+
+function readCookieLocale(): Locale | null {
+  const savedLocale = readCookieValue(LOCALE_COOKIE_NAME);
+  if (isLocale(savedLocale ?? undefined)) return savedLocale as Locale;
+  const hintLocale = readCookieValue(LOCALE_HINT_COOKIE_NAME);
+  if (isLocale(hintLocale ?? undefined)) return hintLocale as Locale;
+  return null;
+}
+
+export function LocaleProvider({ initialLocale, children }: { initialLocale?: Locale; children: ReactNode }) {
+  const cookieLocale = useSyncExternalStore(subscribeToCookies, readCookieLocale, () => null);
+  const [chosenLocale, setChosenLocale] = useState<Locale | null>(initialLocale ?? null);
+  const locale: Locale = chosenLocale ?? cookieLocale ?? "id";
 
   useEffect(() => {
     document.documentElement.lang = locale === "id" ? "id" : "en";
   }, [locale]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
-    setLocaleState(nextLocale);
+    setChosenLocale(nextLocale);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `mu-komik-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    document.cookie = `${LOCALE_COOKIE_NAME}=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   }, []);
 
   const value = useMemo<LocaleContextValue>(() => ({

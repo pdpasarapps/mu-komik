@@ -4,7 +4,6 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Baby, BookOpen, Bookmark, ChevronLeft, ChevronRight, Compass, Grid2X2, Palette, Search, Sparkles, UserRound, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { COMIC_GENRES, getComicGenreLabel } from "@/lib/comic-genres";
 import BrandLogo from "@/components/brand-logo";
@@ -15,7 +14,7 @@ import { KidsModeToggle, useKidsMode, usePlatformSettings } from "./platform-run
 import { useCurrentDevice } from "@/components/use-current-device";
 import { isComicAvailableOnDevice } from "@/lib/comic-target-device";
 import { getKidsAgeLabel } from "@/lib/kids-curation";
-import type { ContinueReading, HomepageArticle, HomepageCatalog, HomepageComic } from "@/lib/homepage-data";
+import { getHomepageArticles, getHomepageCatalog, type ContinueReading, type HomepageArticle, type HomepageCatalog, type HomepageComic } from "@/lib/homepage-data";
 import { useLocale } from "@/components/locale-provider";
 import { localizedText } from "@/lib/localized-content";
 
@@ -187,17 +186,19 @@ export default function HomePageClient({
   comics: initialComics,
   catalogState: initialCatalogState,
   episodeLoadError: initialEpisodeLoadError,
-  kidsCurationAvailable,
-  articles,
+  kidsCurationAvailable: initialKidsCurationAvailable,
+  articles: initialArticles,
 }: HomepageCatalog & { articles: HomepageArticle[] }) {
   const { locale, t } = useLocale();
   const { settings } = usePlatformSettings();
   const { kidsMode } = useKidsMode();
   const currentDevice = useCurrentDevice();
-  const router = useRouter();
-  const comics = initialComics;
-  const catalogState = initialCatalogState;
-  const episodeLoadError = initialEpisodeLoadError;
+  const [comics, setComics] = useState(initialComics);
+  const [catalogState, setCatalogState] = useState(initialCatalogState);
+  const [episodeLoadError, setEpisodeLoadError] = useState(initialEpisodeLoadError);
+  const [kidsCurationAvailable, setKidsCurationAvailable] = useState(initialKidsCurationAvailable);
+  const [articles, setArticles] = useState(initialArticles);
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("all");
   const [comicPage, setComicPage] = useState(1);
@@ -234,6 +235,21 @@ export default function HomePageClient({
     void loadPromos();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshCatalog = async () => {
+      const [catalog, freshArticles] = await Promise.all([getHomepageCatalog(), getHomepageArticles()]);
+      if (!active) return;
+      setComics(catalog.comics);
+      setCatalogState(catalog.catalogState);
+      setEpisodeLoadError(catalog.episodeLoadError);
+      setKidsCurationAvailable(catalog.kidsCurationAvailable);
+      setArticles(freshArticles);
+    };
+    void refreshCatalog();
+    return () => { active = false; };
+  }, [catalogRetry]);
 
   useEffect(() => {
     let active = true;
@@ -480,11 +496,11 @@ export default function HomePageClient({
       {(!kidsMode || catalogState !== "ready" || episodeLoadError || !kidsCurationAvailable) && <section className="reader-home-section" id="terbaru">
         <div className="reader-home-content">
           <div className="reader-section-heading"><div><p className="reader-section-kicker">{t("UPDATE TERKINI")}</p><h2>{t(kidsMode ? "Cerita terbaru" : "Episode terbaru")}</h2></div><a href="#jelajah">{t("Jelajahi semua")} <ArrowUpRight size={16} /></a></div>
-          {catalogState === "error" && <div className="reader-empty-state"><p>{t("Komik belum dapat dimuat. Periksa koneksi lalu coba lagi.")}</p><button onClick={() => router.refresh()}>{t("Coba lagi")}</button></div>}
+          {catalogState === "error" && <div className="reader-empty-state"><p>{t("Komik belum dapat dimuat. Periksa koneksi lalu coba lagi.")}</p><button onClick={() => setCatalogRetry((count) => count + 1)}>{t("Coba lagi")}</button></div>}
           {catalogState === "empty" && <div className="reader-empty-state"><p>{t("Belum ada cerita terbit. Kunjungi lagi nanti untuk menemukan komik baru.")}</p></div>}
-          {catalogState === "ready" && episodeLoadError && <div className="reader-empty-state"><p>{t("Episode terbaru belum dapat dimuat. Komik tetap bisa dijelajahi di bawah.")}</p><button onClick={() => router.refresh()}>{t("Coba lagi")}</button></div>}
+          {catalogState === "ready" && episodeLoadError && <div className="reader-empty-state"><p>{t("Episode terbaru belum dapat dimuat. Komik tetap bisa dijelajahi di bawah.")}</p><button onClick={() => setCatalogRetry((count) => count + 1)}>{t("Coba lagi")}</button></div>}
           {catalogState === "ready" && !episodeLoadError && latestComics.length > 0 && <div className="reader-comic-grid reader-latest-comic-grid">{latestComics.slice(0, 4).map((comic) => <ComicCard key={comic.id} comic={comic} compact overlayDetails />)}</div>}
-          {kidsMode && !kidsCurationAvailable && <div className="reader-empty-state" role="alert"><p>Library Kids Mode belum dapat diverifikasi. Coba muat ulang halaman.</p><button onClick={() => router.refresh()}>{t("Coba lagi")}</button></div>}
+          {kidsMode && !kidsCurationAvailable && <div className="reader-empty-state" role="alert"><p>Library Kids Mode belum dapat diverifikasi. Coba muat ulang halaman.</p><button onClick={() => setCatalogRetry((count) => count + 1)}>{t("Coba lagi")}</button></div>}
           {catalogState === "ready" && !episodeLoadError && latestComics.length === 0 && <div className="reader-empty-state"><p>{kidsMode ? "Belum ada cerita terbaru dari komik anak yang disetujui." : "Belum ada episode terbit. Jelajahi komik dan nantikan update berikutnya."}</p><a href="#jelajah">{t(kidsMode ? "Lihat komik anak" : "Lihat semua komik")} <ArrowRight size={16} /></a></div>}
         </div>
       </section>}

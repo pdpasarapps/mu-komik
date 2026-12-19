@@ -3,18 +3,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 import LocalizedContent from "@/components/localized-content";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "FAQ & Glossary | MU-Komik" : "FAQ dan Glosarium | MU-Komik";
-  const description = english
-    ? "Answers to frequently asked questions and explanations of terms used on MU-Komik."
-    : "Jawaban pertanyaan umum dan arti istilah yang digunakan di MU-Komik.";
-  const canonical = new URL("/faq", siteUrl).toString();
-  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
-}
+const title = "FAQ dan Glosarium | MU-Komik";
+const description = "Jawaban pertanyaan umum dan arti istilah yang digunakan di MU-Komik.";
+const canonical = new URL("/faq", siteUrl).toString();
+export const metadata: Metadata = { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
 
 const frequentlyAskedQuestions = [
   {

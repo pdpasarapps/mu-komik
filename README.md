@@ -58,6 +58,8 @@ For search indexing, set `NEXT_PUBLIC_SITE_URL` to the canonical public origin (
 
 The home page renders its published comic catalog on the server and includes visible Indonesian platform information. The global layout emits `Organization` and `WebSite` JSON-LD; published comic pages emit `CreativeWorkSeries` and `BreadcrumbList` data. Keep structured data accurate and consistent with visible page content. After deploying SEO changes, inspect the canonical home page and sitemap in Google Search Console; indexing and search snippets are determined by search engines and are not guaranteed.
 
+Rendering and caching: the root layout is a static shell, so personalization hydrates on the client — locale from `mu-komik-locale` or the `mu-komik-locale-hint` country hint, Kids Mode UI state from the readable `mu-komik-kids-enabled` / `mu-komik-kids-pin` hints, and platform settings fetched on mount. The signed `mu-komik-kids-state` cookie remains httpOnly and is always verified on the server. The homepage is statically regenerated every 5 minutes (`revalidate = 300`) and refreshes its catalog and article data on the client at mount; `robots.txt`, `sitemap.xml`, the manifest, and the informational pages are static. `proxy.ts` skips `_next/static`, `_next/image`, `pwa/`, `robots.txt`, `sitemap.xml`, the manifest, and asset files so those requests do not pay middleware cost.
+
 The Facebook App ID is configured in the global metadata and is emitted as the `fb:app_id` tag.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

@@ -40,6 +40,8 @@ async function post(options: RequestOptions = {}) {
     status: response.status,
     body: await response.json() as { enabled?: boolean; error?: string },
     stateCookie: response.cookies.get("mu-komik-kids-state")?.value,
+    enabledHint: response.cookies.get("mu-komik-kids-enabled"),
+    pinHint: response.cookies.get("mu-komik-kids-pin"),
     setCookie: response.headers.get("set-cookie") ?? "",
   };
 }
@@ -135,6 +137,10 @@ describe("first-time setup", () => {
     expect(result.setCookie).toContain("SameSite=strict");
     expect(result.setCookie).toContain("Path=/");
     expect(result.setCookie).toContain("mu-komik-kids-mode=");
+    expect(result.enabledHint?.value).toBe("1");
+    expect(result.enabledHint?.httpOnly).toBe(false);
+    expect(result.pinHint?.value).toBe("1");
+    expect(result.pinHint?.httpOnly).toBe(false);
   });
 
   it("cannot be run a second time", async () => {
@@ -184,6 +190,8 @@ describe("enabling and disabling", () => {
     expect(result.status).toBe(200);
     expect(result.body).toEqual({ enabled: false });
     expect(result.stateCookie).toBeTruthy();
+    expect(result.enabledHint?.value).toBe("0");
+    expect(result.pinHint?.value).toBe("1");
   });
 });
 

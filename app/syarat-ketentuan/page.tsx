@@ -4,23 +4,17 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 import LocalizedContent from "@/components/localized-content";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "Terms of Service | MU-Komik.com" : "Syarat dan Ketentuan Layanan | MU-Komik.com";
-  const description = english
-    ? "Terms and conditions for using MU-Komik.com as a reader or creator."
-    : "Syarat dan ketentuan penggunaan MU-Komik.com untuk pembaca dan kreator.";
-  const canonical = new URL("/syarat-ketentuan", siteUrl).toString();
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, url: canonical },
-  };
-}
+const title = "Syarat dan Ketentuan Layanan | MU-Komik.com";
+const description = "Syarat dan ketentuan penggunaan MU-Komik.com untuk pembaca dan kreator.";
+const canonical = new URL("/syarat-ketentuan", siteUrl).toString();
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical },
+  openGraph: { title, description, url: canonical },
+};
 
 const termsSections: { title: string; content: ReactNode }[] = [
   {

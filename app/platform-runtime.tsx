@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +8,29 @@ import { Baby } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import PlatformLinks from "@/components/platform-links";
 import { useLocale } from "@/components/locale-provider";
-import type { PlatformSettings } from "@/lib/platform-settings";
+import { defaultPlatformSettings, getPlatformSettings, type PlatformSettings } from "@/lib/platform-settings";
+import { KIDS_MODE_ENABLED_HINT_COOKIE, KIDS_MODE_PIN_HINT_COOKIE } from "@/lib/kids-mode-client";
+
+function readCookieValue(name: string) {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) return decodeURIComponent(trimmed.slice(prefix.length));
+  }
+  return null;
+}
+
+function subscribeToCookies() {
+  return () => {};
+}
+
+function readKidsModeEnabledCookie() {
+  return readCookieValue(KIDS_MODE_ENABLED_HINT_COOKIE) === "1";
+}
+
+function readKidsModePinCookie() {
+  return readCookieValue(KIDS_MODE_PIN_HINT_COOKIE) === "1";
+}
 
 const PlatformSettingsContext = createContext<{ settings: PlatformSettings; updateSettings: (settings: PlatformSettings) => void } | null>(null);
 const KidsModeContext = createContext<{ kidsMode: boolean; setKidsMode: (enabled: boolean) => void } | null>(null);
@@ -52,15 +74,29 @@ export default function PlatformRuntime({
   initialKidsModePinConfigured,
 }: {
   children: ReactNode;
-  initialSettings: PlatformSettings;
-  initialKidsMode: boolean;
-  initialKidsModePinConfigured: boolean;
+  initialSettings?: PlatformSettings;
+  initialKidsMode?: boolean;
+  initialKidsModePinConfigured?: boolean;
 }) {
   const pathname = usePathname();
   const { t } = useLocale();
-  const [settings, updateSettings] = useState(initialSettings);
-  const [kidsMode, setKidsModeState] = useState(initialKidsMode);
-  const [kidsModePinConfigured, setKidsModePinConfigured] = useState(initialKidsModePinConfigured);
+  const [settings, updateSettings] = useState<PlatformSettings>(initialSettings ?? defaultPlatformSettings);
+  const cookieKidsModeEnabled = useSyncExternalStore(subscribeToCookies, readKidsModeEnabledCookie, () => false);
+  const cookieKidsModePinConfigured = useSyncExternalStore(subscribeToCookies, readKidsModePinCookie, () => false);
+  const [kidsModeChoice, setKidsModeState] = useState<boolean | null>(initialKidsMode ?? null);
+  const [kidsModePinChoice, setKidsModePinConfigured] = useState<boolean | null>(initialKidsModePinConfigured ?? null);
+  const kidsMode = kidsModeChoice ?? cookieKidsModeEnabled;
+  const kidsModePinConfigured = kidsModePinChoice ?? cookieKidsModePinConfigured;
+
+  useEffect(() => {
+    if (initialSettings) return;
+    let active = true;
+    void getPlatformSettings().then(({ settings: loadedSettings }) => {
+      if (active) updateSettings(loadedSettings);
+    });
+    return () => { active = false; };
+  }, [initialSettings]);
+
   const [pinDialog, setPinDialog] = useState<"setup" | "verify" | null>(null);
   const [pin, setPin] = useState("");
   const [pinConfirmation, setPinConfirmation] = useState("");

@@ -3,18 +3,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 import LocalizedContent from "@/components/localized-content";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "MU-KOMIK AI Manifesto" : "Manifesto AI MU-KOMIK";
-  const description = english
-    ? "AI for storytelling. Humans for creating meaning. The MU-KOMIK manifesto on creativity, technology, and the future of comics."
-    : "AI untuk bercerita. Manusia untuk menciptakan makna. Manifesto MU-KOMIK tentang kreativitas, teknologi, dan masa depan komik.";
-  const canonical = new URL("/manifesto", siteUrl).toString();
-  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
-}
+const title = "Manifesto AI MU-KOMIK";
+const description = "AI untuk bercerita. Manusia untuk menciptakan makna. Manifesto MU-KOMIK tentang kreativitas, teknologi, dan masa depan komik.";
+const canonical = new URL("/manifesto", siteUrl).toString();
+export const metadata: Metadata = { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
 
 const principles = [
   {

@@ -4,22 +4,16 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import LocalizedContent from "@/components/localized-content";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "About Us | MU-Komik.com" : "Tentang Kami | MU-Komik.com";
-  const description = english
-    ? "MU-Komik.com is a digital comic platform for Indonesian readers and creators."
-    : "MU-Komik.com adalah platform komik digital untuk pembaca dan kreator Indonesia.";
-  const canonical = new URL("/tentang-kami", siteUrl).toString();
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, url: canonical },
-  };
-}
+const title = "Tentang Kami | MU-Komik.com";
+const description = "MU-Komik.com adalah platform komik digital untuk pembaca dan kreator Indonesia.";
+const canonical = new URL("/tentang-kami", siteUrl).toString();
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical },
+  openGraph: { title, description, url: canonical },
+};
 
 const aboutSections: { title: string; paragraphs: string[] }[] = [
   {

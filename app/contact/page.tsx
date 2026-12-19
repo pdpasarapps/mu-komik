@@ -5,18 +5,12 @@ import BrandLogo from "@/components/brand-logo";
 import ContactForm from "@/components/contact-form";
 import LocalizedContent from "@/components/localized-content";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "Contact Us | MU-Komik" : "Hubungi Kami | MU-Komik";
-  const description = english
-    ? "Send a message or question to the MU-Komik team."
-    : "Kirim pesan atau pertanyaan kepada tim MU-Komik.";
-  const canonical = new URL("/contact", siteUrl).toString();
-  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
-}
+const title = "Hubungi Kami | MU-Komik";
+const description = "Kirim pesan atau pertanyaan kepada tim MU-Komik.";
+const canonical = new URL("/contact", siteUrl).toString();
+export const metadata: Metadata = { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
 
 export default function ContactPage() {
   return (

@@ -9,6 +9,7 @@ import {
   signKidsModeState,
   type KidsModeState,
 } from "@/lib/kids-mode";
+import { KIDS_MODE_ENABLED_HINT_COOKIE, KIDS_MODE_PIN_HINT_COOKIE } from "@/lib/kids-mode-client";
 
 export const runtime = "nodejs";
 
@@ -32,19 +33,34 @@ function jsonError(message: string, status: number) {
 }
 
 function attachStateCookie(response: NextResponse, state: KidsModeState, request: NextRequest) {
+  const secure = request.nextUrl.protocol === "https:";
   response.cookies.set(KIDS_MODE_COOKIE_NAME, signKidsModeState(state), {
     httpOnly: true,
     maxAge: KIDS_MODE_COOKIE_MAX_AGE,
     path: "/",
     sameSite: "strict",
-    secure: request.nextUrl.protocol === "https:",
+    secure,
+  });
+  response.cookies.set(KIDS_MODE_ENABLED_HINT_COOKIE, state.enabled ? "1" : "0", {
+    httpOnly: false,
+    maxAge: KIDS_MODE_COOKIE_MAX_AGE,
+    path: "/",
+    sameSite: "lax",
+    secure,
+  });
+  response.cookies.set(KIDS_MODE_PIN_HINT_COOKIE, "1", {
+    httpOnly: false,
+    maxAge: KIDS_MODE_COOKIE_MAX_AGE,
+    path: "/",
+    sameSite: "lax",
+    secure,
   });
   response.cookies.set("mu-komik-kids-mode", "", {
     httpOnly: true,
     maxAge: 0,
     path: "/",
     sameSite: "strict",
-    secure: request.nextUrl.protocol === "https:",
+    secure,
   });
   return response;
 }

@@ -4,22 +4,16 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import LocalizedContent from "@/components/localized-content";
 import { siteUrl } from "@/lib/seo";
-import { getRequestLocale } from "@/lib/request-locale";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const english = await getRequestLocale() === "en";
-  const title = english ? "Privacy Policy | MU-Komik.com" : "Kebijakan Privasi | MU-Komik.com";
-  const description = english
-    ? "How MU-Komik.com collects, uses, and protects personal data."
-    : "Cara MU-Komik.com mengumpulkan, menggunakan, dan melindungi data pribadi.";
-  const canonical = new URL("/kebijakan-privasi", siteUrl).toString();
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, url: canonical },
-  };
-}
+const title = "Kebijakan Privasi | MU-Komik.com";
+const description = "Cara MU-Komik.com mengumpulkan, menggunakan, dan melindungi data pribadi.";
+const canonical = new URL("/kebijakan-privasi", siteUrl).toString();
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical },
+  openGraph: { title, description, url: canonical },
+};
 
 const privacySections: { title: string; paragraphs: string[] }[] = [
   {
