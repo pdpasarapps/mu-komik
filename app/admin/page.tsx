@@ -18,6 +18,7 @@ import ContactMessagesPanel from "./contact-messages-panel";
 import ArticlesPanel from "./articles-panel";
 import { createComicSharePreview } from "@/lib/comic-share-preview";
 import { defaultPlatformSettings, type PlatformSettings } from "@/lib/platform-settings";
+import { requestPublicContentRevalidationWithSession } from "@/lib/public-content-revalidation";
 import { usePlatformSettings } from "../platform-runtime";
 import { READER_MEMBERSHIP_TIERS, type ReaderMembershipTier } from "@/lib/reader-membership";
 
@@ -818,6 +819,7 @@ export default function AdminPage() {
         setComicReviews((current) => current.filter((item) => item.id !== comic.id));
       }
       setMessage(`${comic.title}: status diubah menjadi ${comicStatusLabels[status]}.`);
+      await requestPublicContentRevalidationWithSession(supabase);
     }
     setComicActionId(null);
   };
@@ -874,6 +876,7 @@ export default function AdminPage() {
     setComicReviews((current) => current.filter((item) => item.id !== comic.id));
     setComics((current) => current.map((item) => item.id === comic.id ? { ...item, status: decision } : item));
     setMessage(decision === "published" ? `${comic.title} berhasil diterbitkan.` : `${comic.title} ditolak dan dikembalikan ke draft.`);
+    await requestPublicContentRevalidationWithSession(supabase);
     setComicActionId(null);
   };
 
@@ -915,6 +918,7 @@ export default function AdminPage() {
       setMessage(decision === "approved"
         ? `${request.title} disetujui untuk Kids Mode.`
         : `${request.title} ditolak dari Kids Mode.`);
+      await requestPublicContentRevalidationWithSession(supabase);
     }
     setComicActionId(null);
   };

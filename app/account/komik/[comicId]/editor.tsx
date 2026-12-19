@@ -13,6 +13,7 @@ import { usePlatformSettings } from "../../../platform-runtime";
 import ImageCropDialog from "@/components/image-crop-dialog";
 import CreatorKidsCuration from "@/components/creator-kids-curation";
 import ChapterAudioManager from "@/components/chapter-audio-manager";
+import { requestPublicContentRevalidation, requestPublicContentRevalidationWithSession } from "@/lib/public-content-revalidation";
 
 type ComicContributor = { role: string; name: string };
 type Comic = {
@@ -359,6 +360,7 @@ export default function CreatorComicPage() {
         setEditingChapterId(null);
         setForm({ title: "", chapterNumber: "", published: false });
         setMessage("Bab berhasil diperbarui.");
+        await requestPublicContentRevalidationWithSession(supabase);
       }
     } else {
       const { data: insertedChapter, error } = await supabase
@@ -380,6 +382,7 @@ export default function CreatorComicPage() {
         setForm({ title: "", chapterNumber: "", published: false });
         setShowForm(false);
         setMessage("Bab berhasil dibuat. Selanjutnya, kamu dapat menambahkan halaman.");
+        await requestPublicContentRevalidationWithSession(supabase);
       }
     }
     setSaving(false);
@@ -563,6 +566,7 @@ export default function CreatorComicPage() {
         : comic.status === "published"
           ? "Komik berhasil diperbarui dan dikirim untuk ditinjau admin."
           : "Detail komik berhasil diperbarui.");
+      await requestPublicContentRevalidation(token);
     } catch (error) {
       if (uploadedCoverKey && !comicSaved) {
         const { data: sessionData } = await supabase.auth.getSession();
@@ -639,6 +643,7 @@ export default function CreatorComicPage() {
       setMessage(result.storageCleanupPending
         ? "Bab berhasil dihapus, tetapi beberapa berkas gambar tidak dapat dihapus dari penyimpanan."
         : "Bab dan semua halamannya berhasil dihapus.");
+      await requestPublicContentRevalidation(token);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Bab tidak dapat dihapus.");
     }

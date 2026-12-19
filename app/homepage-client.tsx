@@ -294,13 +294,13 @@ export default function HomePageClient({
           } else if (chapter) {
             let { data: historyComic, error: comicError } = await supabase
               .from("comics")
-              .select("id, title, slug, synopsis, contributor, genre, cover_key, target_device, profiles!comics_creator_id_fkey(display_name)")
+              .select("id, title, slug, contributor, genre, cover_key, target_device, profiles!comics_creator_id_fkey(display_name)")
               .eq("id", chapter.comic_id)
               .maybeSingle();
             if (comicError?.code === "42703") {
               const legacyHistoryComic = await supabase
                 .from("comics")
-                .select("id, title, slug, synopsis, contributor, genre, cover_key, profiles!comics_creator_id_fkey(display_name)")
+                .select("id, title, slug, contributor, genre, cover_key, profiles!comics_creator_id_fkey(display_name)")
                 .eq("id", chapter.comic_id)
                 .maybeSingle();
               historyComic = legacyHistoryComic.data as typeof historyComic;
@@ -332,7 +332,6 @@ export default function HomePageClient({
                     id: historyComic.id,
                     title: historyComic.title,
                     slug: historyComic.slug,
-                    synopsis: historyComic.synopsis || "",
                     contributor: historyComic.contributor?.trim() || "",
                     genre: historyComic.genre,
                     target_device: historyComic.target_device || "all",
@@ -342,7 +341,6 @@ export default function HomePageClient({
                     coverUrl: historyComic.cover_key && publicUrl ? `${publicUrl.replace(/\/$/, "")}/${historyComic.cover_key}` : null,
                     latestChapter: null,
                     chapterCount: 0,
-                    engagement: null,
                     kidsModeApproved: comics.find((comic) => comic.id === historyComic.id)?.kidsModeApproved ?? false,
                     kidsAgeRange: comics.find((comic) => comic.id === historyComic.id)?.kidsAgeRange ?? null,
                   },

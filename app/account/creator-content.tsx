@@ -10,6 +10,7 @@ import { COMIC_LANGUAGES, ORIGIN_TYPES, PRODUCTION_TECHNIQUES, STORY_STATUSES, T
 import { COMIC_TARGET_DEVICES, type ComicTargetDevice } from "@/lib/comic-target-device";
 import { usePlatformSettings } from "../platform-runtime";
 import { useLocale } from "@/components/locale-provider";
+import { requestPublicContentRevalidationWithSession } from "@/lib/public-content-revalidation";
 
 export type CreatorArea = "creator" | "komiku" | "terbitkan-komik";
 
@@ -192,6 +193,7 @@ export default function CreatorContent({ area }: { area: CreatorArea }) {
     } else {
       setComics((current) => current.map((item) => item.id === data.id ? { ...item, status: nextStatus } : item));
       setMessage(settings.require_comic_review ? t("Komik diajukan dan menunggu kurasi admin.") : t("Komik berhasil diterbitkan."));
+      if (nextStatus === "published") await requestPublicContentRevalidationWithSession(supabase);
     }
     setSubmittingComicId(null);
   };

@@ -7,6 +7,7 @@ import MarkdownContent from "@/components/markdown-content";
 import { getArticleCoverUrl } from "@/lib/article-cover";
 import ContentLanguageTabs from "@/components/content-language-tabs";
 import type { Locale } from "@/lib/locale";
+import { requestPublicContentRevalidationWithSession } from "@/lib/public-content-revalidation";
 
 type ArticleStatus = "draft" | "published";
 type ArticleRow = {
@@ -184,6 +185,7 @@ export default function ArticlesPanel() {
     setMessage(form.status === "published" ? "Artikel berhasil diterbitkan." : "Draf berhasil disimpan.");
     setSaving(false);
     await loadArticles();
+    await requestPublicContentRevalidationWithSession(supabase);
   }
 
   async function uploadCover(file: File | undefined) {

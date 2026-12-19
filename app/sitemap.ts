@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { createPublicSupabaseClient, siteUrl } from "@/lib/seo";
 
+// The sitemap is statically generated and regenerated hourly. Publish actions
+// also request an on-demand refresh through /api/revalidate.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [{
     url: siteUrl.toString(),
@@ -37,16 +41,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return entries;
   }
 
-  const { data: articles, error: articleError } = await supabase
-    .from("articles")
-    .select("slug, updated_at, published_at")
-    .eq("status", "published")
-    .lte("published_at", new Date().toISOString())
-    .order("published_at", { ascending: false });
-  if (articleError) {
-    console.error("Unable to load published articles for sitemap:", articleError);
+  const [articlesResult, creatorsResult, comicsResult] = await Promise.all([
+    supabase
+      .from("articles")
+      .select("slug, updated_at, published_at")
+      .eq("status", "published")
+      .lte("published_at", new Date().toISOString())
+      .order("published_at", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("public_handle")
+      .eq("role", "creator")
+      .eq("public_profile", true)
+      .not("public_handle", "is", null),
+    supabase
+      .from("comics")
+      .select("id, slug, updated_at, created_at")
+      .eq("status", "published")
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (articlesResult.error) {
+    console.error("Unable to load published articles for sitemap:", articlesResult.error);
   } else {
-    entries.push(...(articles ?? []).map((article) => ({
+    entries.push(...(articlesResult.data ?? []).map((article) => ({
       url: new URL(`/artikel/${encodeURIComponent(article.slug)}`, siteUrl).toString(),
       lastModified: article.updated_at || article.published_at,
       changeFrequency: "monthly" as const,
@@ -54,42 +72,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })));
   }
 
-  const { data: creators, error: creatorError } = await supabase
-    .from("profiles")
-    .select("public_handle")
-    .eq("role", "creator")
-    .eq("public_profile", true)
-    .not("public_handle", "is", null);
-  if (creatorError) {
-    console.error("Unable to load public creator profiles for sitemap:", creatorError);
+  if (creatorsResult.error) {
+    console.error("Unable to load public creator profiles for sitemap:", creatorsResult.error);
   } else {
-    entries.push(...(creators ?? []).flatMap((creator) => creator.public_handle ? [{
+    entries.push(...(creatorsResult.data ?? []).flatMap((creator) => creator.public_handle ? [{
       url: new URL(`/kreator/${encodeURIComponent(creator.public_handle)}`, siteUrl).toString(),
       changeFrequency: "weekly" as const,
       priority: 0.5,
     }] : []));
   }
 
-  const { data: comics, error } = await supabase
-    .from("comics")
-    .select("id, slug, updated_at, created_at")
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("Unable to load published comics for sitemap:", error);
+  if (comicsResult.error) {
+    console.error("Unable to load published comics for sitemap:", comicsResult.error);
     return entries;
   }
+  const comics = comicsResult.data ?? [];
 
   const comicEntries: MetadataRoute.Sitemap = [
     ...entries,
-    ...(comics ?? []).map((comic) => ({
+    ...comics.map((comic) => ({
       url: new URL(`/comic/${encodeURIComponent(comic.slug)}`, siteUrl).toString(),
       lastModified: comic.updated_at || comic.created_at,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
   ];
-  if (!comics?.length) return comicEntries;
+  if (!comics.length) return comicEntries;
 
   const comicSlugs = new Map(comics.map((comic) => [comic.id, comic.slug]));
   const { data: chapters, error: chapterError } = await supabase

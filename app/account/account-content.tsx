@@ -21,6 +21,7 @@ import { useReaderMembership } from "../membership-runtime";
 import { READER_MEMBERSHIP_TIERS } from "@/lib/reader-membership";
 import { useLocale } from "@/components/locale-provider";
 import MembershipCheckout from "./membership-checkout";
+import { requestPublicContentRevalidationWithSession } from "@/lib/public-content-revalidation";
 
 export type AccountSection = "overview" | "reading" | "favorites" | "messages" | "account-settings" | "creator-application" | "creator-profile" | "creator-guide" | "comic-editor" | "analitik-komik" | CreatorArea;
 const isCreatorArea = (section: AccountSection): section is CreatorArea =>
@@ -278,6 +279,7 @@ export default function AccountContent({ section, children }: { section: Account
     } else {
       setProfile({ ...profile, public_profile: data.public_profile });
       setProfileVisibilityMessage(data.public_profile ? "Profil kreator sekarang dapat dilihat publik." : "Profil kreator sekarang privat.");
+      await requestPublicContentRevalidationWithSession(supabase);
     }
     setSavingProfileVisibility(false);
   };
@@ -380,6 +382,7 @@ export default function AccountContent({ section, children }: { section: Account
               setAvatarFile(null);
               setBannerFile(null);
               setCreatorProfileMessage("Profil tersimpan, tetapi tautan sosial belum. Jalankan ulang supabase/creator-profile-bio.sql, lalu simpan lagi.");
+              await requestPublicContentRevalidationWithSession(supabase);
               return;
             }
             if (retryError) {
@@ -407,6 +410,7 @@ export default function AccountContent({ section, children }: { section: Account
       setBannerFile(null);
       setSocialLinks(parseCreatorSocialLinks(data.social_links));
       setCreatorProfileMessage("Profil kreator berhasil disimpan.");
+      await requestPublicContentRevalidationWithSession(supabase);
     } catch (error) {
       console.error("Creator profile save failed:", error);
       setCreatorProfileMessage(error instanceof Error ? error.message : "Profil gagal disimpan. Coba lagi.");

@@ -18,7 +18,6 @@ export type HomepageComic = {
   id: string;
   title: string;
   slug: string;
-  synopsis: string;
   contributor: string;
   genre: string;
   target_device: ComicTargetDevice;
@@ -28,7 +27,6 @@ export type HomepageComic = {
   creatorProfilePublic: boolean;
   latestChapter: { id: string; title: string; chapter_number: number; published_at: string | null } | null;
   chapterCount: number;
-  engagement: { views: number; likes: number; shares: number } | null;
   kidsModeApproved: boolean;
   kidsAgeRange: "4_6" | "7_9" | "10_12" | null;
 };
@@ -82,23 +80,6 @@ export async function getHomepageArticles(): Promise<HomepageArticle[]> {
   }));
 }
 
-function parseComicEngagementRows(data: unknown) {
-  if (!Array.isArray(data)) return null;
-  const counts = new Map<string, NonNullable<HomepageComic["engagement"]>>();
-  for (const row of data) {
-    if (!row || typeof row !== "object" || !("comic_id" in row)) continue;
-    const comicId = row.comic_id;
-    const views = Number(row.views);
-    const likes = Number(row.likes);
-    const shares = Number(row.shares);
-    if (typeof comicId !== "string" || ![views, likes, shares].every((count) => Number.isSafeInteger(count) && count >= 0)) {
-      return null;
-    }
-    counts.set(comicId, { views, likes, shares });
-  }
-  return counts;
-}
-
 export async function getHomepageCatalog(): Promise<HomepageCatalog> {
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
@@ -108,14 +89,14 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
 
   let { data, error } = await supabase
     .from("comics")
-    .select("id, title, slug, synopsis, genre, contributor, cover_key, target_device, profiles!comics_creator_id_fkey(id, public_handle, display_name, public_profile)")
+    .select("id, title, slug, genre, contributor, cover_key, target_device, profiles!comics_creator_id_fkey(id, public_handle, display_name, public_profile)")
     .eq("status", "published")
     .order("created_at", { ascending: false });
 
   if (error?.code === "42703") {
     const fallbackQuery = await supabase
       .from("comics")
-      .select("id, title, slug, synopsis, genre, contributor, cover_key, target_device, profiles!comics_creator_id_fkey(display_name)")
+      .select("id, title, slug, genre, contributor, cover_key, target_device, profiles!comics_creator_id_fkey(display_name)")
       .eq("status", "published")
       .order("created_at", { ascending: false });
     data = fallbackQuery.data as typeof data;
@@ -123,7 +104,7 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
     if (error?.code === "42703") {
       const legacyQuery = await supabase
         .from("comics")
-        .select("id, title, slug, synopsis, genre, contributor, cover_key, profiles!comics_creator_id_fkey(display_name)")
+        .select("id, title, slug, genre, contributor, cover_key, profiles!comics_creator_id_fkey(display_name)")
         .eq("status", "published")
         .order("created_at", { ascending: false });
       data = legacyQuery.data as typeof data;
@@ -138,26 +119,33 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
 
   const rows = data ?? [];
   const comicIds = rows.map((comic) => comic.id);
-  const { data: kidsCurationRows, error: kidsCurationError } = comicIds.length
-    ? await supabase
-      .from("comic_kids_curation")
-      .select("comic_id, age_range")
-      .eq("review_status", "approved")
-      .in("comic_id", comicIds)
-    : { data: [], error: null };
+  const [kidsCurationResult, chaptersResult] = comicIds.length
+    ? await Promise.all([
+      supabase
+        .from("comic_kids_curation")
+        .select("comic_id, age_range")
+        .eq("review_status", "approved")
+        .in("comic_id", comicIds),
+      supabase
+        .from("chapters")
+        .select("id, comic_id, title, chapter_number, published_at")
+        .in("comic_id", comicIds)
+        .not("published_at", "is", null)
+        .order("published_at", { ascending: false }),
+    ])
+    : [
+      { data: [] as { comic_id: string; age_range: string | null }[], error: null },
+      { data: [] as { id: string; comic_id: string; title: string; chapter_number: number; published_at: string | null }[], error: null },
+    ];
+  const kidsCurationRows = kidsCurationResult.data;
+  const kidsCurationError = kidsCurationResult.error;
   if (kidsCurationError) console.error("Unable to load Kids Mode curation for homepage catalog:", kidsCurationError);
   const kidsCurationByComic = new Map((kidsCurationRows ?? []).map((row) => [
     row.comic_id,
     row.age_range as NonNullable<HomepageComic["kidsAgeRange"]>,
   ]));
-  const { data: chapterRows, error: chapterError } = comicIds.length
-    ? await supabase
-      .from("chapters")
-      .select("id, comic_id, title, chapter_number, published_at")
-      .in("comic_id", comicIds)
-      .not("published_at", "is", null)
-      .order("published_at", { ascending: false })
-    : { data: [], error: null };
+  const chapterRows = chaptersResult.data;
+  const chapterError = chaptersResult.error;
   if (chapterError) console.error("Unable to load published comic episodes:", chapterError);
 
   const chaptersByComic = new Map<string, NonNullable<HomepageComic["latestChapter"]>[]>();
@@ -181,7 +169,6 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
       id: comic.id,
       title: comic.title,
       slug: comic.slug,
-      synopsis: comic.synopsis || "",
       contributor: comic.contributor?.trim() || "",
       genre: comic.genre,
       target_device: comic.target_device || "all",
@@ -191,38 +178,10 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
       coverUrl: comic.cover_key && publicUrl ? `${publicUrl.replace(/\/$/, "")}/${comic.cover_key}` : null,
       latestChapter: chapters[0] ?? null,
       chapterCount: chapters.length,
-      engagement: null,
       kidsModeApproved: !kidsCurationError && kidsCurationByComic.has(comic.id),
       kidsAgeRange: !kidsCurationError ? kidsCurationByComic.get(comic.id) ?? null : null,
     };
   });
-
-  if (comicIds.length) {
-    const { data: engagementRows, error: engagementError } = await supabase.rpc("public_comics_engagement", {
-      p_comic_ids: comicIds,
-    });
-    if (engagementError) {
-      if (engagementError.code === "PGRST202") {
-        console.warn("Comic card engagement counts are unavailable. Run supabase/comic-engagement-counts.sql and refresh the Supabase API schema cache.");
-      } else {
-        console.error("Unable to load comic card engagement counts:", {
-          message: engagementError.message,
-          code: engagementError.code,
-          details: engagementError.details,
-          hint: engagementError.hint,
-        });
-      }
-    } else {
-      const engagementByComic = parseComicEngagementRows(engagementRows);
-      if (!engagementByComic) {
-        console.error("Comic card engagement counts returned an invalid response.", engagementRows);
-      } else {
-        for (const comic of comics) {
-          comic.engagement = engagementByComic.get(comic.id) ?? { views: 0, likes: 0, shares: 0 };
-        }
-      }
-    }
-  }
 
   return {
     comics,
@@ -230,4 +189,23 @@ export async function getHomepageCatalog(): Promise<HomepageCatalog> {
     episodeLoadError: Boolean(chapterError),
     kidsCurationAvailable: !kidsCurationError,
   };
+}
+
+export const INITIAL_HOMEPAGE_CATALOG_SIZE = 12;
+
+// The statically rendered homepage only ships the cards it shows on first paint:
+// the first catalog page plus the "latest" and "ongoing" highlights. The client
+// fetches the full catalog after mount.
+export function selectInitialHomepageComics(comics: HomepageComic[]): HomepageComic[] {
+  if (comics.length <= INITIAL_HOMEPAGE_CATALOG_SIZE) return comics;
+  const latestComics = comics
+    .filter((comic) => comic.latestChapter)
+    .sort((a, b) => new Date(b.latestChapter?.published_at || 0).getTime() - new Date(a.latestChapter?.published_at || 0).getTime())
+    .slice(0, 4);
+  const ongoingComics = [...comics]
+    .sort((a, b) => b.chapterCount - a.chapterCount)
+    .filter((comic) => comic.chapterCount > 1)
+    .slice(0, 4);
+  const initialIds = new Set([...comics.slice(0, INITIAL_HOMEPAGE_CATALOG_SIZE), ...latestComics, ...ongoingComics].map((comic) => comic.id));
+  return comics.filter((comic) => initialIds.has(comic.id));
 }
