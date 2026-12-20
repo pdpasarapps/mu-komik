@@ -4,7 +4,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const REVALIDATED_PATHS = ["/", "/sitemap.xml"] as const;
+const REVALIDATED_PATHS: readonly { path: string; type?: "page" }[] = [
+  { path: "/" },
+  { path: "/sitemap.xml" },
+  { path: "/artikel" },
+  { path: "/artikel/[slug]", type: "page" },
+  { path: "/kreator/[handle]", type: "page" },
+  { path: "/comic/[slug]", type: "page" },
+];
+const REVALIDATED_PATH_NAMES = REVALIDATED_PATHS.map((entry) => entry.path);
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,8 +31,11 @@ export async function POST(request: NextRequest) {
     if (profile?.role !== "admin" && profile?.role !== "creator" && profile?.is_staff !== true) {
       return NextResponse.json({ error: "Creator or admin access required" }, { status: 403 });
     }
-    for (const path of REVALIDATED_PATHS) revalidatePath(path);
-    return NextResponse.json({ revalidated: true, paths: REVALIDATED_PATHS });
+    for (const entry of REVALIDATED_PATHS) {
+      if (entry.type) revalidatePath(entry.path, entry.type);
+      else revalidatePath(entry.path);
+    }
+    return NextResponse.json({ revalidated: true, paths: REVALIDATED_PATH_NAMES });
   } catch (error) {
     console.error("Unable to revalidate public content:", error);
     return NextResponse.json({ error: "Revalidation failed" }, { status: 500 });

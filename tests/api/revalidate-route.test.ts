@@ -79,7 +79,7 @@ describe("POST /api/revalidate", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("revalidates the homepage and sitemap for creators", async () => {
+  it("revalidates public pages and sitemap for creators", async () => {
     mocks.createClient.mockReturnValue(fakeSupabaseClient({
       userResult: { user: { id: "user-1" } },
       profileResult: { data: { role: "creator", is_staff: false } },
@@ -88,10 +88,17 @@ describe("POST /api/revalidate", () => {
     const result = await post("Bearer token");
 
     expect(result.status).toBe(200);
-    expect(result.body).toEqual({ revalidated: true, paths: ["/", "/sitemap.xml"] });
-    expect(mocks.revalidatePath).toHaveBeenCalledTimes(2);
+    expect(result.body).toEqual({
+      revalidated: true,
+      paths: ["/", "/sitemap.xml", "/artikel", "/artikel/[slug]", "/kreator/[handle]", "/comic/[slug]"],
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledTimes(6);
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/");
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/sitemap.xml");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(3, "/artikel");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(4, "/artikel/[slug]", "page");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(5, "/kreator/[handle]", "page");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(6, "/comic/[slug]", "page");
   });
 
   it("allows admins and staff accounts", async () => {

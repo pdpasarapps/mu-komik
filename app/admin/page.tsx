@@ -25,7 +25,7 @@ import { READER_MEMBERSHIP_TIERS, type ReaderMembershipTier } from "@/lib/reader
 type RequestStatus = "pending" | "approved" | "rejected";
 type CreatorRequest = { id: string; user_id: string; note: string; portfolio_url: string | null; instagram_url: string | null; other_url: string | null; status: RequestStatus; created_at: string; applicant: string; role: string };
 type ComicReview = { id: string; title: string; slug: string; synopsis: string; contributor: string; created_at: string; creator_id: string; creator: string; status: "draft" | "pending_review" | "published" | "archived" };
-type KidsCurationReview = { comic_id: string; age_range: "4_6" | "7_9" | "10_12"; submitted_at: string; review_note: string; title: string; slug: string; creator: string };
+type KidsCurationReview = { comic_id: string; age_range: "4_6" | "7_9" | "10_12"; submitted_at: string; review_note: string; title: string; slug: string; creator: string; status: AdminComic["status"] };
 type AdminAccountStatus = "active" | "blocked" | "deleted";
 type AdminUser = { id: string; display_name: string; email: string | null; role: "reader" | "creator" | "admin"; isStaff: boolean; staffTitle: string; staffPermissions: AdminSection[]; staffContactCategories: ContactCategory[]; canUploadAudio: boolean; membershipTier: ReaderMembershipTier; accountStatus: AdminAccountStatus; created_at: string };
 type AdminComic = { id: string; title: string; slug: string; synopsis: string; contributor: string; genre: string; cover_key: string | null; share_preview_key: string | null; guest_read_all_episodes: boolean; status: "draft" | "pending_review" | "published" | "archived"; created_at: string; creator_id: string; creator: string; kids_curation_status: "pending" | "approved" | "rejected" | null; kids_age_range: "4_6" | "7_9" | "10_12" | null };
@@ -414,6 +414,7 @@ export default function AdminPage() {
           title: comic.title,
           slug: comic.slug,
           creator: profileMap.get(comic.creator_id)?.display_name || `Akun ${comic.creator_id.slice(0, 8)}`,
+          status: comic.status,
         }];
       }));
     }
@@ -1248,7 +1249,7 @@ export default function AdminPage() {
                     {comic.contributor && <p className="comic-review-contributor">Kontributor: {comic.contributor}</p>}
                   </div>
                   <div className="comic-review-actions">
-                    <Link className="button button-light" href={`/comic/${encodeURIComponent(comic.slug)}`} target="_blank" rel="noreferrer"><Eye size={15} /> Pratinjau komik</Link>
+                    <Link className="button button-light" href={`/comic/${encodeURIComponent(comic.slug)}/pratinjau`} target="_blank" rel="noreferrer"><Eye size={15} /> Pratinjau komik</Link>
                     {comic.status === "pending_review" && <>
                       <button className="approve-button" onClick={() => reviewComic(comic, "published")} disabled={comicActionId === comic.id}><Check size={16} /> Terbitkan</button>
                       <button className="reject-button" onClick={() => reviewComic(comic, "draft")} disabled={comicActionId === comic.id}><X size={16} /> Kembalikan ke draf</button>
@@ -1277,7 +1278,7 @@ export default function AdminPage() {
                     <h3>{request.title}</h3>
                     <p className="comic-review-creator">Oleh {request.creator} · diajukan {new Date(request.submitted_at).toLocaleDateString("id-ID")}</p>
                     <p>Rentang usia: {request.age_range === "4_6" ? "4–6 tahun" : request.age_range === "7_9" ? "7–9 tahun" : "10–12 tahun"}</p>
-                    <Link className="admin-manage-link" href={`/comic/${request.slug}`} target="_blank">Pratinjau komik</Link>
+                    <Link className="admin-manage-link" href={`/comic/${encodeURIComponent(request.slug)}${request.status === "published" ? "" : "/pratinjau"}`} target="_blank">Pratinjau komik</Link>
                     <label className="admin-kids-review-note">Catatan penolakan
                       <textarea
                         rows={2}
@@ -1535,7 +1536,7 @@ export default function AdminPage() {
               <p>{selectedComicDetail.synopsis || "Belum ada sinopsis."}</p>
             </div>
             <div className="request-actions modal-actions">
-              {(selectedComicDetail.status === "published" || !isStaff || staffPermissions.includes("comic-review") || staffPermissions.includes("kids-review")) && <Link className="approve-button" href={`/comic/${encodeURIComponent(selectedComicDetail.slug)}`} target="_blank" rel="noreferrer">{selectedComicDetail.status === "published" ? "Lihat komik" : "Pratinjau komik"} <ArrowUpRight size={15} /></Link>}
+              {(selectedComicDetail.status === "published" || !isStaff || staffPermissions.includes("comic-review") || staffPermissions.includes("kids-review")) && <Link className="approve-button" href={`/comic/${encodeURIComponent(selectedComicDetail.slug)}${selectedComicDetail.status === "published" ? "" : "/pratinjau"}`} target="_blank" rel="noreferrer">{selectedComicDetail.status === "published" ? "Lihat komik" : "Pratinjau komik"} <ArrowUpRight size={15} /></Link>}
               <button className="reject-button" onClick={() => setSelectedComicDetail(null)}>Tutup</button>
             </div>
           </section>

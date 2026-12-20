@@ -21,6 +21,27 @@ type CreatorComic = {
 
 const publicUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
 
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("public_handle")
+    .eq("role", "creator")
+    .eq("public_profile", true)
+    .not("public_handle", "is", null);
+  if (error) {
+    console.error("Unable to load public creator handles:", error);
+    return [];
+  }
+  return (data ?? [])
+    .map((row) => row.public_handle)
+    .filter((handle): handle is string => typeof handle === "string" && handle.length > 0)
+    .map((handle) => ({ handle }));
+}
+
 function CreatorSocialPlatformIcon({ platform }: { platform: string }) {
   switch (platform.toLowerCase()) {
     case "instagram":

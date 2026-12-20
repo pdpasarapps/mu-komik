@@ -312,7 +312,7 @@ export default function CreatorContent({ area }: { area: CreatorArea }) {
                   <div><h3>{comic.title}</h3></div>
                 </div>
                 <div className="creator-comic-actions">
-                  <Link className="creator-comic-action" href={`/comic/${comic.slug}`} aria-label={`${t("Lihat komik:")} ${comic.title}`} title={t("Lihat komik")}><Eye size={16} /></Link>
+                  <Link className="creator-comic-action" href={comic.status === "published" ? `/comic/${comic.slug}` : `/comic/${comic.slug}/pratinjau`} aria-label={`${t("Lihat komik:")} ${comic.title}`} title={t("Lihat komik")}><Eye size={16} /></Link>
                   <Link className="creator-comic-action" href={`/account/komik/${comic.id}?edit=comic`} aria-label={`${t("Edit detail:")} ${comic.title}`} title={t("Edit detail")}><Pencil size={16} /></Link>
                   <Link className="creator-comic-action" href={`/account/komik/${comic.id}`} aria-label={`${t("Kelola bab:")} ${comic.title}`} title={t("Kelola bab")}><BookOpen size={16} /></Link>
                   {comic.status === "draft" && <button type="button" className="button button-dark comic-submit-button" onClick={() => submitForReview(comic)} disabled={submittingComicId === comic.id}>{submittingComicId === comic.id && <LoaderCircle className="spin" size={14} />} {settings.require_comic_review ? t("Ajukan kurasi") : t("Terbitkan komik")}</button>}

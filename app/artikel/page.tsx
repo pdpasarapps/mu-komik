@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import ArticleSiteHeader from "@/components/article-site-header";
 import { ArticleListingContent } from "@/components/article-localized-view";
 import { getArticleCoverUrl, getPublishedArticles } from "@/lib/articles";
-import { getRequestLocale } from "@/lib/request-locale";
 import { siteUrl } from "@/lib/seo";
 
+export const revalidate = 300;
+
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
-  const title = locale === "id" ? "Artikel seputar Komik" : "Comics Articles";
-  const description = locale === "id"
-    ? "Baca panduan, wawancara kreator, dan artikel pilihan seputar komik Indonesia di MU-Komik."
-    : "Read guides, creator interviews, and selected articles about Indonesian comics on MU-Komik.";
+  const title = "Artikel seputar Komik";
+  const description = "Baca panduan, wawancara kreator, dan artikel pilihan seputar komik Indonesia di MU-Komik.";
   const canonical = new URL("/artikel", siteUrl).toString();
   return {
     title,

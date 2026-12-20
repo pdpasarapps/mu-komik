@@ -2,26 +2,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleSiteHeader from "@/components/article-site-header";
 import { ArticleDetailContent } from "@/components/article-localized-view";
-import { getArticleAuthor, getArticleCoverUrl, getPublishedArticle } from "@/lib/articles";
-import { getRequestLocale } from "@/lib/request-locale";
+import { getArticleAuthor, getArticleCoverUrl, getPublishedArticle, getPublishedArticleSlugs } from "@/lib/articles";
 import { siteUrl } from "@/lib/seo";
 
+export const revalidate = 300;
+
 type ArticlePageProps = { params: Promise<{ slug: string }> };
+
+export async function generateStaticParams() {
+  const slugs = await getPublishedArticleSlugs();
+  return slugs.map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPublishedArticle(slug);
   if (!article) return { robots: { index: false, follow: false } };
 
-  const locale = await getRequestLocale();
-  const articleTitle = locale === "en" ? article.title_en.trim() || article.title : article.title;
-  const articleExcerpt = locale === "en" ? article.excerpt_en.trim() || article.excerpt : article.excerpt;
-  const title = locale === "en"
-    ? article.seo_title_en?.trim() || articleTitle
-    : article.seo_title?.trim() || articleTitle;
-  const description = locale === "en"
-    ? article.seo_description_en?.trim() || articleExcerpt
-    : article.seo_description?.trim() || articleExcerpt;
+  const articleTitle = article.title;
+  const articleExcerpt = article.excerpt;
+  const title = article.seo_title?.trim() || articleTitle;
+  const description = article.seo_description?.trim() || articleExcerpt;
   const canonical = new URL(`/artikel/${encodeURIComponent(article.slug)}`, siteUrl).toString();
   const cover = getArticleCoverUrl(article.cover_key);
   return {

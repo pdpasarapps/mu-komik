@@ -65,6 +65,25 @@ export const getPublishedArticle = cache(async (slug: string): Promise<Article |
   return data as Article | null;
 });
 
+export async function getPublishedArticleSlugs(): Promise<string[]> {
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("articles")
+    .select("slug")
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString());
+
+  if (error) {
+    console.error("Unable to load published article slugs:", error);
+    return [];
+  }
+  return (data ?? [])
+    .map((row) => row.slug)
+    .filter((slug): slug is string => typeof slug === "string" && slug.length > 0);
+}
+
 export function getArticleAuthor(article: Article): string {
   return article.author_name || "Tim MU-Komik";
 }
